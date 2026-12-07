@@ -41,5 +41,5 @@ jobs:
           echo "Secret injected. Length: ${#MY_SECRET} characters."
 
       - name: Step 5 - Show that a failing step fails the run
-        if: ${{ false }}
+        if: ${{ true }}
         run: exit 1
