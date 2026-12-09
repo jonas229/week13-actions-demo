@@ -9,8 +9,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Demo step 5: id-token: write intentionally removed to show the failure mode.
+# Without id-token: write the OIDC exchange fails with "Credentials could not be
+# loaded" — the single most common first-attempt error.
 permissions:
+  id-token: write
   contents: read
 
 jobs:
