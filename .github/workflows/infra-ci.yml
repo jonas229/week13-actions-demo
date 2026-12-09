@@ -1,0 +1,50 @@
+# Week 13-2: OIDC authentication plus Terraform checks.
+# Copy to .github/workflows/infra-ci.yml.
+name: Infrastructure CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Without id-token: write the OIDC exchange fails with "Credentials could not be
+# loaded" — the single most common first-attempt error.
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  terraform-checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Step 1 - Checkout infrastructure code
+        uses: actions/checkout@v4
+
+      - name: Step 2 - Authenticate to AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: eu-central-1
+
+      # The payoff of the demo. The ARN below is an *assumed role session*, not
+      # a user, and the credentials behind it expire within the hour.
+      - name: Step 3 - Verify role assumption
+        run: aws sts get-caller-identity
+
+      - name: Step 4 - Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Step 5 - Format check
+        working-directory: ${{ vars.TF_WORKING_DIR || '.' }}
+        run: terraform fmt -check -recursive
+
+      - name: Step 6 - Validate
+        working-directory: ${{ vars.TF_WORKING_DIR || '.' }}
+        run: |
+          terraform init -backend=false
+          terraform validate
